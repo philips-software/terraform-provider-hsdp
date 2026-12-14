@@ -12,6 +12,7 @@ on:
     paths:
       - '**.go'
       - '**.mod'
+  workflow_dispatch:
 
 permissions:
   # Permission for checking out code
