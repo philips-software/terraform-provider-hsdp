@@ -22,4 +22,3 @@ use a remote state backend, like S3.
 ## S3
 
 HSDP S3 Buckets can be used to store Terraform state. Refer to the official [Terraform S3 Backend](https://developer.hashicorp.com/terraform/language/backend/s3) documentation for setup and configuration details.
-

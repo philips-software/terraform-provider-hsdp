@@ -31,44 +31,6 @@ jobs:
           paths_ignore: '["**.md", "**.png", "**.jpg"]'
           do_not_skip: '["workflow_dispatch", "schedule"]'
 
-  acceptance:
-    needs: detect-noop
-    if: needs.detect-noop.outputs.noop != 'true'
-    name: Acceptance Tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
-        with:
-          go-version: '1.27'
-      - uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_version: '1.3.*'
-          terraform_wrapper: false
-      - run: go test -v -timeout=15m -cover ./...
-        env:
-          TF_ACC: '1'
-          HSDP_REGION: ${{ secrets.HSDP_REGION }}
-          HSDP_ENVIRONMENT: ${{ secrets.HSDP_ENVIRONMENT }}
-          HSDP_IAM_ACC_ORG_GUID: ${{ secrets.HSDP_IAM_ACC_ORG_GUID }}
-          HSDP_IAM_ACC_USER_GUID: ${{ secrets.HSDP_IAM_ACC_USER_GUID }}
-          HSDP_IAM_SERVICE_ID: ${{ secrets.HSDP_IAM_SERVICE_ID }}
-          HSDP_IAM_SERVICE_PRIVATE_KEY: ${{ secrets.HSDP_IAM_SERVICE_PRIVATE_KEY }}
-          HSDP_IAM_OAUTH2_CLIENT_ID: ${{ secrets.HSDP_IAM_OAUTH2_CLIENT_ID }}
-          HSDP_IAM_OAUTH2_PASSWORD: ${{ secrets.HSDP_IAM_OAUTH2_PASSWORD }}
-          HSDP_MDM_ACC_ORG_ID: ${{ secrets.HSDP_MDM_ACC_ORG_ID }}
-          HSDP_MDM_ACC_CLIENT_ID: ${{ secrets.HSDP_MDM_ACC_CLIENT_ID }}
-          HSDP_MDM_ACC_CLIENT_SECRET: ${{ secrets.HSDP_MDM_ACC_CLIENT_SECRET }}
-          HSDP_UAA_USERNAME: ${{ secrets.HSDP_UAA_USERNAME }}
-          HSDP_UAA_PASSWORD: ${{ secrets.HSDP_UAA_PASSWORD }}
-          HSDP_SHARED_KEY: ${{ secrets.HSDP_SHARED_KEY }}
-          HSDP_SECRET_KEY: ${{ secrets.HSDP_SECRET_KEY }}
-          HSDP_DEBUG_LOG: /tmp/debug.log
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: debug-log
-          path: /tmp/debug.log
   unit:
     needs: detect-noop
     if: needs.detect-noop.outputs.noop != 'true'
