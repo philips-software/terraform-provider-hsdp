@@ -228,9 +228,12 @@ func resourceIAMServiceCreate(ctx context.Context, d *schema.ResourceData, m int
 		}
 	}
 
-	// Set scopes and default_scopes
-	_, _, err = client.Services.AddScopes(*createdService, scopes, defaultScopes)
-	if err != nil {
+	// Set scopes and default_scopes. Added one at a time (matching how they'd be
+	// added manually via the API) rather than batched in a single $scopes call: see
+	// https://github.com/philips-software/terraform-provider-hsdp/issues/515, where a
+	// batch-added scope left the service in a state that broke Gateway provisioning,
+	// but re-adding that same scope individually via the API fixed it.
+	if err := addScopesOneByOne(client, *createdService, scopes, defaultScopes); err != nil {
 		diags = append(diags, diag.FromErr(err)...)
 	}
 	// Set token validity
@@ -317,7 +320,9 @@ func resourceIAMServiceUpdate(ctx context.Context, d *schema.ResourceData, m int
 			}
 		}
 		if len(toAdd) > 0 {
-			_, _, _ = client.Services.AddScopes(s, toAdd, []string{})
+			if err := addScopesOneByOne(client, s, toAdd, nil); err != nil {
+				return diag.FromErr(err)
+			}
 		}
 	}
 	if d.HasChange("default_scopes") {
@@ -333,7 +338,9 @@ func resourceIAMServiceUpdate(ctx context.Context, d *schema.ResourceData, m int
 			}
 		}
 		if len(toAdd) > 0 {
-			_, _, _ = client.Services.AddScopes(s, []string{}, toAdd)
+			if err := addScopesOneByOne(client, s, nil, toAdd); err != nil {
+				return diag.FromErr(err)
+			}
 		}
 	}
 	if d.HasChange("self_managed_certificate") ||
@@ -354,6 +361,24 @@ func resourceIAMServiceUpdate(ctx context.Context, d *schema.ResourceData, m int
 	}
 
 	return resourceIAMServiceRead(ctx, d, m)
+}
+
+// addScopesOneByOne grants each scope and defaultScope to the service with its own
+// $scopes API call, instead of batching them into a single call. See the Create call
+// site for why: a batched add was observed to leave a service in a state that broke
+// downstream Gateway provisioning for one of the granted scopes.
+func addScopesOneByOne(client *iam.Client, service iam.Service, scopes, defaultScopes []string) error {
+	for _, scope := range scopes {
+		if _, _, err := client.Services.AddScopes(service, []string{scope}, nil); err != nil {
+			return fmt.Errorf("adding scope '%s': %w", scope, err)
+		}
+	}
+	for _, scope := range defaultScopes {
+		if _, _, err := client.Services.AddScopes(service, nil, []string{scope}); err != nil {
+			return fmt.Errorf("adding default_scope '%s': %w", scope, err)
+		}
+	}
+	return nil
 }
 
 func resourceIAMServiceDelete(_ context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
