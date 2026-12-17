@@ -20,7 +20,7 @@ func TestProvider_impl(t *testing.T) {
 
 // credentialAttributeRe matches string attribute names that look like they hold
 // credential material and are expected to carry Sensitive: true.
-var credentialAttributeRe = regexp.MustCompile(`(?i)(secret|password|token|_key)$`)
+var credentialAttributeRe = regexp.MustCompile(`(?i)(secret|password|token|_key|_pem)$`)
 
 // credentialAttributeAllowList covers identifier-style names that match
 // credentialAttributeRe but are not secrets themselves (e.g. an ID paired with a key).
@@ -30,6 +30,7 @@ var credentialAttributeAllowList = map[string]bool{
 	"key_id":                       true,
 	"public_key":                   true,
 	"kinesis_stream_partition_key": true,
+	"cert_pem":                     true,
 }
 
 func TestProvider_credentialAttributesAreSensitive(t *testing.T) {

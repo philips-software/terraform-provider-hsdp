@@ -33,8 +33,9 @@ func ResourceEdgeCustomCert() *schema.Resource {
 				Required: true,
 			},
 			"private_key_pem": {
-				Type:     schema.TypeString,
-				Required: true,
+				Type:      schema.TypeString,
+				Required:  true,
+				Sensitive: true,
 			},
 			"cert_pem": {
 				Type:     schema.TypeString,
