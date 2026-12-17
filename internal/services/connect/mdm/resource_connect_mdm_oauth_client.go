@@ -8,6 +8,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 	"github.com/philips-software/go-dip-api/connect/mdm"
 	"github.com/philips-software/go-dip-api/iam"
 	"github.com/philips-software/terraform-provider-hsdp/internal/config"
@@ -51,7 +52,10 @@ func ResourceConnectMDMOAuthClient() *schema.Resource {
 				MaxItems: 100,
 				Required: true,
 				ForceNew: true,
-				Elem:     tools.StringSchema(),
+				Elem: &schema.Schema{
+					Type:         schema.TypeString,
+					ValidateFunc: validation.StringIsNotEmpty,
+				},
 			},
 			"response_types": {
 				Type:     schema.TypeSet,
