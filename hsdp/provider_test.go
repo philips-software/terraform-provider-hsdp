@@ -18,6 +18,21 @@ func TestProvider_impl(t *testing.T) {
 	var _ = hsdp.Provider("v0.0.0")
 }
 
+// TestProvider_retryMaxDefaultsOn guards against https://github.com/philips-software/terraform-provider-hsdp/issues/369:
+// retry_max must default to a positive value so 429/5xx responses are retried with
+// backoff out of the box, without requiring users to discover and set this themselves.
+func TestProvider_retryMaxDefaultsOn(t *testing.T) {
+	p := hsdp.Provider("v0.0.0")
+	retryMax := p.Schema["retry_max"]
+	def, err := retryMax.DefaultValue()
+	if err != nil {
+		t.Fatalf("err: %s", err)
+	}
+	if def == nil || def.(int) <= 0 {
+		t.Fatalf("expected retry_max to default to a positive value, got %v", def)
+	}
+}
+
 // credentialAttributeRe matches string attribute names that look like they hold
 // credential material and are expected to carry Sensitive: true. "signature" is
 // matched explicitly because, for hsdp_tenant_key, it is an HMAC over a payload

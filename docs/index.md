@@ -68,6 +68,6 @@ In addition to generic provider arguments (e.g. alias and version), the followin
 * `mdm_url` - (Optional) The base URL of the MDM service. Auto-discovered from region and environment.
 * `shared_key` - (Optional) The shared key as provided by HSDP. Actions which require API signing will not work if this value is missing.
 * `secret_key` - (Optional) The secret key as provided by HSDP. Actions which require API signing will not work if this value is missing.
-* `retry_max` - (Optional) Integer, when > 0 will use a retry-able HTTP client and retry requests when applicable.
+* `retry_max` - (Optional) Integer, maximum number of retries for API requests that hit a rate limit (HTTP 429) or a transient server error, with exponential backoff (honoring the `Retry-After` header when present). Defaults to `4`. Set to `0` to disable retries.
 * `debug_log` - (Optional) If set to a path, when debug is enabled outputs details to this file
 * `debug_stderr` - (Optional) If set to true sends debug logs to `stderr`

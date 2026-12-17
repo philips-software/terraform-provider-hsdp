@@ -171,7 +171,7 @@ func Provider(build string) *schema.Provider {
 			"retry_max": {
 				Type:        schema.TypeInt,
 				Optional:    true,
-				Default:     0,
+				Default:     4,
 				Description: descriptions["retry_max"],
 			},
 			"debug_log": {
@@ -301,7 +301,7 @@ func init() {
 		"debug_log":           "The log file to write debugging output to",
 		"debug_stderr":        "Debug to stderr",
 
-		"retry_max":           "Maximum number of retries for API requests",
+		"retry_max":           "Maximum number of retries for API requests that hit a rate limit (HTTP 429) or a transient server error, with exponential backoff. Set to 0 to disable retries.",
 		"uaa_username":        "The username of the Cloudfoundry account to use",
 		"uaa_password":        "The password of the Cloudfoundry account to use",
 		"uaa_url":             "The URL of the UAA server",
