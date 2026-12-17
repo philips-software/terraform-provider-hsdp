@@ -220,10 +220,33 @@ func resourceIAMRoleUpdate(ctx context.Context, d *schema.ResourceData, m interf
 		toAdd := tools.Difference(newList, oldList)
 		toRemove := tools.Difference(oldList, newList)
 
+		if err := checkTicketProtection(d.Get("ticket_protection").(bool), toRemove); err != nil {
+			return diag.FromErr(err)
+		}
+
 		res := addAndRemovePermissions(ctx, *role, toAdd, toRemove, client)
 		diags = append(diags, res...)
 	}
 	return diags
+}
+
+// ticketProtectedPermission can only be granted or revoked via an HSDP support ticket, so
+// accidentally removing it from a role's permissions (e.g. by deleting it from Terraform
+// config) can't be undone through the API. ticket_protection guards against that.
+const ticketProtectedPermission = "CLIENT.SCOPES"
+
+// checkTicketProtection refuses a permission removal that includes ticketProtectedPermission
+// unless ticket_protection has been explicitly disabled.
+func checkTicketProtection(ticketProtection bool, toRemove []string) error {
+	if !ticketProtection {
+		return nil
+	}
+	for _, v := range toRemove {
+		if v == ticketProtectedPermission {
+			return fmt.Errorf("refusing to remove %s permission, set ticket_protection to `false` to override", ticketProtectedPermission)
+		}
+	}
+	return nil
 }
 
 func addAndRemovePermissions(_ context.Context, role iam.Role, toAdd, toRemove []string, client *iam.Client) diag.Diagnostics {
