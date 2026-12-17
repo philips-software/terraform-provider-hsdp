@@ -14,7 +14,7 @@ data "hsdp_connect_iot_provisioning_orgconfiguration" "myconfig" {
 }
 
 output "public_key" {
-  value = data.hsdp_connect_iot_provisioning_orgconfiguration.myconfig.public_key
+  value = data.hsdp_connect_iot_provisioning_orgconfiguration.myconfig.bootstrap_signature[0].public_key
 }
 ```
 
@@ -30,10 +30,12 @@ In addition to all arguments above, the following attributes are exported:
 
 * `id` - The ID of the organization configuration.
 * `service_account` - Service account configuration block containing:
-  * `client_id` - The service account client ID.
-  * `service_account_key` - (Sensitive) The service account key.
-  * `token_url` - The token URL for the service account.
+  * `service_account_id` - The service account ID.
+  * `service_account_key` - (Sensitive) The service account private key.
 * `bootstrap_signature` - Bootstrap signature configuration block containing:
-  * `algorithm` - The signing algorithm used.
+  * `algorithm` - The signing algorithm used (e.g. "RSA-SHA256").
   * `public_key` - The public key for signature verification.
-  * `salt_length` - The salt length for the signature.
+  * `config` - Additional configuration block containing:
+    * `type` - The signature type (e.g. "RSA", "ECC", "DSA").
+    * `padding` - The padding type (e.g. "RSA_PKCS1_PSS_PADDING").
+    * `salt_length` - The salt length configuration (e.g. "RSA_PSS_SALTLEN_MAX_SIGN").
