@@ -19,8 +19,11 @@ func TestProvider_impl(t *testing.T) {
 }
 
 // credentialAttributeRe matches string attribute names that look like they hold
-// credential material and are expected to carry Sensitive: true.
-var credentialAttributeRe = regexp.MustCompile(`(?i)(secret|password|token|_key|_pem)$`)
+// credential material and are expected to carry Sensitive: true. "signature" is
+// matched explicitly because, for hsdp_tenant_key, it is an HMAC over a payload
+// fully reconstructable from the resource's other (non-sensitive) attributes, so
+// leaking it is equivalent to leaking the generated API key.
+var credentialAttributeRe = regexp.MustCompile(`(?i)(secret|password|token|_key|_pem)$|^signature$`)
 
 // credentialAttributeAllowList covers identifier-style names that match
 // credentialAttributeRe but are not secrets themselves (e.g. an ID paired with a key).

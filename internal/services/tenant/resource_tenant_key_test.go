@@ -3,6 +3,7 @@ package tenant_test
 import (
 	"fmt"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
@@ -35,6 +36,43 @@ func TestGenerateAPIKeyAndSignature(t *testing.T) {
 	assert.Nil(t, err)
 	assert.NotEmpty(t, apiKey)
 	assert.NotEmpty(t, signature)
+}
+
+// TestTenantKeySensitiveAttributes guards against regressing GHSA-4gph-3w9q-797f-style
+// leaks: "signature" is an HMAC over a payload that is fully reconstructable from this
+// resource's own non-sensitive attributes, so it must stay Sensitive just like "result"
+// (leaking it is equivalent to leaking the generated API key).
+func TestTenantKeySensitiveAttributes(t *testing.T) {
+	r := tenant.ResourceTenantKey()
+
+	assert.True(t, r.Schema["result"].Sensitive, "result must be Sensitive")
+	assert.True(t, r.Schema["signature"].Sensitive, "signature must be Sensitive")
+}
+
+// TestGenerateAPIKeyAndSignature_SignatureReconstructsKey documents why "signature"
+// must be Sensitive: it is the literal suffix of the generated API key, and the rest
+// of that key (the payload) is deterministic from the resource's public attributes.
+func TestGenerateAPIKeyAndSignature_SignatureReconstructsKey(t *testing.T) {
+	r := tenant.ResourceTenantKey()
+	d := r.Data(nil)
+
+	_ = d.Set("project", "test-project")
+	_ = d.Set("organization", "test-org")
+	_ = d.Set("signing_key", "test-signing-key")
+	_ = d.Set("scopes", []interface{}{"scope1", "scope2"})
+	_ = d.Set("region", "us-east")
+	_ = d.Set("environment", "prod")
+	_ = d.Set("expiration", "2025-12-31T23:59:59Z")
+	_ = d.Set("salt", "test-salt-value")
+
+	apiKey, signature, err := tenant.TestGenerateAPIKeyAndSignature(d)
+	assert.Nil(t, err)
+	assert.NotEmpty(t, apiKey)
+
+	// The signature is the exact trailing component of the generated key, so anyone
+	// who can observe it (e.g. via an un-redacted plan/apply diff) and who already
+	// knows this resource's public attributes can reconstruct the full, valid apiKey.
+	assert.True(t, strings.HasSuffix(apiKey, "."+signature))
 }
 
 // Acceptance test for the tenant key resource

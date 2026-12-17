@@ -90,6 +90,7 @@ func ResourceTenantKey() *schema.Resource {
 			"signature": {
 				Type:        schema.TypeString,
 				Computed:    true,
+				Sensitive:   true,
 				Description: "The signature of the generated API key",
 			},
 		},
